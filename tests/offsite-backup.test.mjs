@@ -5,6 +5,7 @@ import { seal } from '../scripts/backup.mjs';
 import {
   backupDate,
   inventory,
+  offsiteFailureMessage,
   prefix,
   retentionPlan,
   storageBudget,
@@ -34,6 +35,19 @@ function archive(key, overrides = {}) {
     key,
   );
 }
+
+test('offsite failures identify rejected database credentials without logging private error text', () => {
+  const error = new Error('private connection details');
+  error.code = '28P01';
+  const message = offsiteFailureMessage(error);
+  assert.match(message, /rejected the backup credentials .*28P01/);
+  assert.match(message, /BACKUP_DATABASE_URL/);
+  assert.ok(!message.includes(error.message));
+
+  error.code = 'ECONNRESET';
+  assert.match(offsiteFailureMessage(error), /^Offsite backup failed\./);
+  assert.ok(!offsiteFailureMessage(error).includes(error.message));
+});
 
 test('retention preserves daily/weekly/monthly recovery points and ignores unrelated files', () => {
   const blobs = Array.from({ length: 120 }, (_, day) => ({
