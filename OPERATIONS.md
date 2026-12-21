@@ -214,6 +214,13 @@ Only after secrets are verified, set repository variable
 run and Saturday runs restore the **downloaded offsite** archive into a fresh
 isolated PostgreSQL 17 cluster; production is never a restore target. Check the
 workflow's success and sanitized restore report before calling activation done.
+If the backup job reports SQLSTATE `28P01`, PostgreSQL rejected the credentials
+in `BACKUP_DATABASE_URL`. Replace that repository Actions secret with the current
+production [Supabase session pooler connection string](https://supabase.com/docs/guides/database/connecting-to-postgres)
+and valid database password. URL-encode reserved characters in the password.
+Dispatch a new run on `main` and confirm the private upload, download verification,
+and isolated restore drill succeed.
+
 Enable GitHub Actions failure notifications in the owner's account; email
 receipt and silently missed scheduled runs are not established by a green run.
 

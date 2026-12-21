@@ -12,6 +12,14 @@ export const storageBudget = 256 * 1024 * 1024;
 export const maxBackupBytes = 16 * 1024 * 1024;
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+export function offsiteFailureMessage(error) {
+  // Report a known PostgreSQL SQLSTATE without printing provider error text.
+  if (error?.code === '28P01') {
+    return 'PostgreSQL rejected the backup credentials (SQLSTATE 28P01). Check the database user and password in BACKUP_DATABASE_URL, or DATABASE_URL in .env.vercel for local runs.';
+  }
+  return 'Offsite backup failed. Existing verified backups were preserved unless verified retention cleanup had begun. Check configuration, TLS, database reachability and storage limits; private details withheld.';
+}
+
 export function verifyArchive(bytes, key) {
   if (!bytes.length || bytes.length > maxBackupBytes)
     throw new Error('Encrypted archive exceeds the unattended backup limit');
@@ -305,9 +313,7 @@ if (
   process.argv[1] &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 )
-  main().catch(() => {
-    console.error(
-      'Offsite backup failed. Existing verified backups were preserved unless verified retention cleanup had begun. Check configuration, TLS, database reachability and storage limits; private details withheld.',
-    );
+  main().catch((error) => {
+    console.error(offsiteFailureMessage(error));
     process.exitCode = 1;
   });
